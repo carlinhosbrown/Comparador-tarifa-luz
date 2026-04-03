@@ -43,6 +43,12 @@ interface BillData {
   tarifa: string;
   coste_actual_total: number;
   precio_kwh_actual: number;
+  precio_punta_actual: number;
+  precio_llano_actual: number;
+  precio_valle_actual: number;
+  coste_punta_actual: number;
+  coste_llano_actual: number;
+  coste_valle_actual: number;
   termino_potencia_actual: number;
   termino_energia_actual: number;
   alquiler_equipos_actual: number;
@@ -119,7 +125,13 @@ export default function App() {
     setError(null);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        setError('La clave de API de Gemini no está configurada. Por favor, añádela en los ajustes de Vercel.');
+        setIsAnalyzing(false);
+        return;
+      }
+      const ai = new GoogleGenAI({ apiKey });
       const reader = new FileReader();
       
       const base64Promise = new Promise<string>((resolve) => {
@@ -153,7 +165,13 @@ export default function App() {
                 - periodo_facturacion_dias (número)
                 - tarifa (string, ej: 2.0TD)
                 - coste_actual_total (número, el total FINAL de la factura con todos los impuestos incluidos)
-                - precio_kwh_actual (número, el precio FINAL por kWh que está pagando el usuario, incluyendo impuestos si es posible)
+                - precio_kwh_actual (número, el precio FINAL medio por kWh que está pagando el usuario)
+                - precio_punta_actual (número, precio por kWh en periodo punta con impuestos)
+                - precio_llano_actual (número, precio por kWh en periodo llano con impuestos)
+                - precio_valle_actual (número, precio por kWh en periodo valle con impuestos)
+                - coste_punta_actual (número, coste total del consumo en periodo punta con impuestos)
+                - coste_llano_actual (número, coste total del consumo en periodo llano con impuestos)
+                - coste_valle_actual (número, coste total del consumo en periodo valle con impuestos)
                 - termino_potencia_actual (número, el coste total FINAL del término de potencia con impuestos)
                 - termino_energia_actual (número, el coste total FINAL del término de energía con impuestos)
                 - alquiler_equipos_actual (número, el coste del alquiler del contador con impuestos)
@@ -181,6 +199,12 @@ export default function App() {
               tarifa: { type: Type.STRING },
               coste_actual_total: { type: Type.NUMBER },
               precio_kwh_actual: { type: Type.NUMBER },
+              precio_punta_actual: { type: Type.NUMBER },
+              precio_llano_actual: { type: Type.NUMBER },
+              precio_valle_actual: { type: Type.NUMBER },
+              coste_punta_actual: { type: Type.NUMBER },
+              coste_llano_actual: { type: Type.NUMBER },
+              coste_valle_actual: { type: Type.NUMBER },
               termino_potencia_actual: { type: Type.NUMBER },
               termino_energia_actual: { type: Type.NUMBER },
               alquiler_equipos_actual: { type: Type.NUMBER },
@@ -196,6 +220,12 @@ export default function App() {
               "tarifa", 
               "coste_actual_total",
               "precio_kwh_actual",
+              "precio_punta_actual",
+              "precio_llano_actual",
+              "precio_valle_actual",
+              "coste_punta_actual",
+              "coste_llano_actual",
+              "coste_valle_actual",
               "termino_potencia_actual",
               "termino_energia_actual",
               "alquiler_equipos_actual",
@@ -384,34 +414,56 @@ export default function App() {
                         <span className="text-3xl font-bold text-slate-900">{billData.coste_actual_total.toFixed(2)}€</span>
                         <span className="text-sm text-slate-400">Total</span>
                       </div>
-                      <div className="mt-4 grid grid-cols-2 gap-4 pt-4 border-t border-slate-50">
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Consumo</p>
-                          <p className="text-sm font-semibold">{billData.consumo_total_kwh} kWh</p>
+                      <div className="mt-4 space-y-4 pt-4 border-t border-slate-50">
+                        {/* Basic Info */}
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Potencia Contratada</p>
+                            <p className="text-sm font-semibold">{billData.potencia_contratada_kw} kW</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Periodo</p>
+                            <p className="text-sm font-semibold">{billData.periodo_facturacion_dias} días</p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Potencia</p>
-                          <p className="text-sm font-semibold">{billData.potencia_contratada_kw} kW</p>
+
+                        {/* Consumption Breakdown */}
+                        <div className="space-y-2">
+                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Desglose de Consumo ({billData.consumo_total_kwh} kWh)</p>
+                          <div className="bg-slate-50 rounded-xl p-3 space-y-2">
+                            <div className="flex justify-between text-xs">
+                              <span className="text-slate-500">Punta ({billData.consumo_punta_kwh} kWh)</span>
+                              <span className="font-medium">{billData.precio_punta_actual.toFixed(4)}€/kWh → {billData.coste_punta_actual.toFixed(2)}€</span>
+                            </div>
+                            <div className="flex justify-between text-xs">
+                              <span className="text-slate-500">Llano ({billData.consumo_llano_kwh} kWh)</span>
+                              <span className="font-medium">{billData.precio_llano_actual.toFixed(4)}€/kWh → {billData.coste_llano_actual.toFixed(2)}€</span>
+                            </div>
+                            <div className="flex justify-between text-xs">
+                              <span className="text-slate-500">Valle ({billData.consumo_valle_kwh} kWh)</span>
+                              <span className="font-medium">{billData.precio_valle_actual.toFixed(4)}€/kWh → {billData.coste_valle_actual.toFixed(2)}€</span>
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Precio kWh</p>
-                          <p className="text-sm font-semibold">{billData.precio_kwh_actual.toFixed(4)} €</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">T. Potencia</p>
-                          <p className="text-sm font-semibold">{billData.termino_potencia_actual.toFixed(2)} €</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">T. Energía</p>
-                          <p className="text-sm font-semibold">{billData.termino_energia_actual.toFixed(2)} €</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Alquiler</p>
-                          <p className="text-sm font-semibold">{billData.alquiler_equipos_actual.toFixed(2)} €</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Otros</p>
-                          <p className="text-sm font-semibold">{billData.otros_cargos_actual.toFixed(2)} €</p>
+
+                        {/* Other Costs */}
+                        <div className="grid grid-cols-2 gap-y-3 gap-x-4">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">T. Potencia</p>
+                            <p className="text-sm font-semibold">{billData.termino_potencia_actual.toFixed(2)} €</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">T. Energía</p>
+                            <p className="text-sm font-semibold">{billData.termino_energia_actual.toFixed(2)} €</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Alquiler Equipos</p>
+                            <p className="text-sm font-semibold">{billData.alquiler_equipos_actual.toFixed(2)} €</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Otros Cargos</p>
+                            <p className="text-sm font-semibold">{billData.otros_cargos_actual.toFixed(2)} €</p>
+                          </div>
                         </div>
                       </div>
                     </div>
