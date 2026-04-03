@@ -1,0 +1,5 @@
+{
+  "name": "Comparador de Facturas de Luz",
+  "description": "Analiza tu factura de luz con IA y compara precios entre las principales eléctricas españolas.",
+  "requestFramePermissions": []
+}
